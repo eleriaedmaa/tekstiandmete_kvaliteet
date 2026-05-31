@@ -50,9 +50,9 @@ CREATE TABLE IF NOT EXISTS staging.wikipedia_raw (
     tekst         text,                          -- wikitext või extract
     revid            bigint,
     avaldatud        timestamptz,                   -- viimase muudatuse aeg
-    loomise_kuupaev  timestamptz,                   -- artikli esimese revisjoni kuupäev
     allikas_url      text,
     laetud_kell      timestamptz  NOT NULL,
+    loomise_kuupaev  timestamptz,                   -- artikli esimese revisjoni kuupäev
     PRIMARY KEY (doc_id)
 );
 
