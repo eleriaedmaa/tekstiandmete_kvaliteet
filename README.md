@@ -111,7 +111,7 @@ cp .env.example .env
 docker compose up -d --build
 
 # 4. Oota ~2 minutit, kuni andmebaas ja Airflow on käivitunud
-docker compose ps   # kõik teenused peaksid olema "running"
+docker compose ps   # kõik teenused peaksid olema "healthy"
 
 # 5. Laadi ajaloolised andmed (ühekordne samm — ~129 MB, ~2 min)
 # Laadi dump alla: https://eestikeeleinstituut-my.sharepoint.com/:u:/g/personal/eleri_aedmaa_eki_ee/IQA8dQ7wr9j4TLwISBZ5G7AXATGNusTKcBuXocclv3oLPmQ?e=qINfnG
