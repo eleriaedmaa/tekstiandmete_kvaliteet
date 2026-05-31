@@ -166,7 +166,7 @@ with DAG(
     description="Laeb Wikipedia uued/muudetud artiklid staging.wikipedia_raw tabelisse",
     schedule="@daily",
     start_date=datetime(2026, 5, 20),
-    catchup=True,
+    catchup=False,
     default_args={"retries": 2, "retry_delay": timedelta(minutes=10)},
     tags=["wikipedia", "tekstiandmete-kvaliteet", "ingest"],
 ) as dag:
