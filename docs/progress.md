@@ -8,10 +8,11 @@
 - [x] Andmekvaliteedi testid on rohelised
 - [x] Streamlit näidikulaud näitab kõigi kolme mõõdiku MVPd
 - [x] Uus keskkond on võimalik püsti panna README juhendi järgi (sh ajaloolised andmed)
-- [x] Wikipedia DAG tõmbab ainult uusi artikleid (muudetud failid välja filtreeritud)
+- [ ] Välja mõelda ja seadistada, kui kaugele tagasi andmeid DAGi käivitamisel küsitakse
 
 ## Järgmised sammud
 - Võimalike vigade tuvastamine
+- Välja mõelda, kui kaugele tagasi andmeid pärime.
 - Näidikulaua viimistlemine
 - Kokkuvõte, puudused ja edasiarendused README-sse kirja panna
 
