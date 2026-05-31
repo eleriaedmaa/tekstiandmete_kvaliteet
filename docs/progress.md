@@ -11,14 +11,13 @@
 - [x] Wikipedia DAG tõmbab ainult uusi artikleid (muudetud failid välja filtreeritud)
 
 ## Järgmised sammud
-
-- Oodata Wikipedia backfilli lõppu, seejärel käivitada `dbt run` ja kontrollida ajaloolist katvust joonisel
+- Võimalike vigade tuvastamine
 - Näidikulaua viimistlemine
 - Kokkuvõte, puudused ja edasiarendused README-sse kirja panna
 
 ## Mis takistab
 
-- Wikipedia ajalooliste andmete backfill (2016–2026) jookseb veel taustal — kuni see lõpeb, ei kajastu joonisel täielik ajalooline katvus.
+- Hetkel takistusi pole.
 
 ### Tehniline võlg
 - Airflow DAG-id kasutavad `retries=2`; tootmiskeskkonnas soovitav `retries=3`
