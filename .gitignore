@@ -8,3 +8,5 @@ logs/
 .user.yml
 .streamlit/secrets.toml
 init/02_historical_data.sql
+init/02_historical_data.sql.gz
+init/02_historical_data.sql.gz
