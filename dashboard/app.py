@@ -96,9 +96,9 @@ try:
     )
     katvus = load_df(
         """
-        SELECT allikas, avaldatud_kuupaev, dokumente_kokku, sonu_kokku, sonu_kasutatav
+        SELECT allikas, avaldatud_kuupaev, dokumente_kokku, sonu_kokku, sonu_kasutatav, kasutatavuse_pct
         FROM marts.mart_avaldamise_katvus
-        WHERE avaldatud_kuupaev >= '2016-01-01'
+        WHERE avaldatud_kuupaev >= '2018-06-01'
         ORDER BY avaldatud_kuupaev, allikas
         """
     )
@@ -143,7 +143,7 @@ kasutatavus_kaalutud = (
 
 k1, k2, k3, k4 = st.columns(4)
 k1.metric(
-    "Sõnu kogutud kokku",
+    "Kokku kogutud sõnu",
     f"{sonu_kokku_koik:,}".replace(",", " "),
 )
 k2.metric(
@@ -160,7 +160,7 @@ k4.metric(
 )
 
 # --- Korpuse ajaline katvus ---
-st.subheader("Uute andmete ajajoon — avaldamiskuupäeva järgi")
+st.subheader("Uute sõnade lisandumine ajas allika kohta (kuude lõikes)")
 
 if not katvus.empty:
     katvus["avaldatud_kuupaev"] = pd.to_datetime(katvus["avaldatud_kuupaev"]).dt.normalize()
@@ -175,7 +175,7 @@ if not katvus.empty:
         .mark_bar()
         .encode(
             x=alt.X("kuu:O", title="Kuu", axis=alt.Axis(labelAngle=-45)),
-            y=alt.Y("dokumente_kokku:Q", title="Dokumente", stack="zero"),
+            y=alt.Y("sonu_kasutatav:Q", title="Kasutatavad sõnad", stack="zero"),
             color=alt.Color(
                 "allikas_nimi:N",
                 title="Allikas",
@@ -196,10 +196,10 @@ if not katvus.empty:
     st.altair_chart(katvus_diagramm, use_container_width=True)
 
 # --- Mõõdik 1: sõnade lisandumine ajas ---
-st.subheader("Mõõdik 1 — uute sõnade lisandumine ajas")
+st.subheader("Uute sõnade lisandumine päevas allika kohta (päevade lõikes)")
 
 if not katvus.empty:
-    moodik1 = katvus[katvus["avaldatud_kuupaev"] >= pd.Timestamp("2026-05-22")].copy()
+    moodik1 = katvus[katvus["avaldatud_kuupaev"] >= pd.Timestamp("2026-05-18")].copy()
     moodik1["avaldatud_kuupaev_str"] = moodik1["avaldatud_kuupaev"].dt.strftime("%d.%m.%Y")
     sonad_ajas = (
         alt.Chart(moodik1)
@@ -231,31 +231,36 @@ if not katvus.empty:
 # --- Mõõdik 2: kasutatavuse % ---
 st.subheader("Mõõdik 2 — kasutatavuse % allika kohta")
 
-kasutatavus = (
-    alt.Chart(quality)
-    .mark_bar()
-    .encode(
-        x=alt.X("laetud_kuupaev_str:O", title="Kuupäev", sort=quality["laetud_kuupaev_str"].tolist()),
-        y=alt.Y("kasutatavuse_pct:Q", title="Kasutatavus %", scale=alt.Scale(domain=[0, 100])),
-        color=alt.Color(
-            "allikas_nimi:N",
-            title="Allikas",
-            scale=alt.Scale(
-                domain=list(ALLIKA_NIMED.values()),
-                range=[ALLIKA_VARVID[k] for k in ALLIKA_NIMED.keys()],
+if not katvus.empty:
+    moodik2 = katvus[katvus["avaldatud_kuupaev"] >= pd.Timestamp("2026-05-18")].copy()
+    moodik2["avaldatud_kuupaev_str"] = moodik2["avaldatud_kuupaev"].dt.strftime("%d.%m.%Y")
+    kasutatavus = (
+        alt.Chart(moodik2)
+        .mark_bar()
+        .encode(
+            x=alt.X("avaldatud_kuupaev_str:O", title="Kuupäev",
+                    sort=moodik2["avaldatud_kuupaev_str"].tolist(),
+                    axis=alt.Axis(labelAngle=-45)),
+            y=alt.Y("kasutatavuse_pct:Q", title="Kasutatavus %", scale=alt.Scale(domain=[0, 100])),
+            color=alt.Color(
+                "allikas_nimi:N",
+                title="Allikas",
+                scale=alt.Scale(
+                    domain=list(ALLIKA_NIMED.values()),
+                    range=[ALLIKA_VARVID[k] for k in ALLIKA_NIMED.keys()],
+                ),
             ),
-        ),
-        xOffset=alt.XOffset("allikas_nimi:N"),
-        tooltip=[
-            alt.Tooltip("laetud_kuupaev_str:O", title="Kuupäev"),
-            alt.Tooltip("allikas_nimi:N", title="Allikas"),
-            alt.Tooltip("kasutatavuse_pct:Q", title="Kasutatavus %", format=".1f"),
-            alt.Tooltip("dokumente_kokku:Q", title="Dokumente"),
-        ],
+            xOffset=alt.XOffset("allikas_nimi:N"),
+            tooltip=[
+                alt.Tooltip("avaldatud_kuupaev_str:O", title="Kuupäev"),
+                alt.Tooltip("allikas_nimi:N", title="Allikas"),
+                alt.Tooltip("kasutatavuse_pct:Q", title="Kasutatavus %", format=".1f"),
+                alt.Tooltip("dokumente_kokku:Q", title="Dokumente"),
+            ],
+        )
+        .properties(height=280)
     )
-    .properties(height=280)
-)
-st.altair_chart(kasutatavus, use_container_width=True)
+    st.altair_chart(kasutatavus, use_container_width=True)
 
 # --- Mõõdik 3: peamised kvaliteedipuudused ---
 st.subheader("Mõõdik 3 — peamised kvaliteedipuudused allika kohta")
