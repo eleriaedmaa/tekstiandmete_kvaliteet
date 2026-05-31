@@ -113,7 +113,9 @@ docker compose up -d --build
 # 4. Oota ~2 minutit, kuni andmebaas ja Airflow on käivitunud
 docker compose ps   # kõik teenused peaksid olema "running"
 
-# 5. Laadi ajaloolised andmed (ühekordne samm — ~35 MB, ~1 min)
+# 5. Laadi ajaloolised andmed (ühekordne samm — ~129 MB, ~2 min)
+# Laadi dump alla: https://eestikeeleinstituut-my.sharepoint.com/:u:/g/personal/eleri_aedmaa_eki_ee/IQA8dQ7wr9j4TLwISBZ5G7AXATGNusTKcBuXocclv3oLPmQ?e=qINfnG
+# Kopeeri allalaaditud fail projekti init/ kausta nimega 02_historical_data.sql.gz, seejärel:
 docker compose cp init/02_historical_data.sql.gz analytics-db:/tmp/02_historical_data.sql.gz
 docker compose exec analytics-db bash -c "gunzip -c /tmp/02_historical_data.sql.gz | psql -U EKI -d eki_postgres"
 
