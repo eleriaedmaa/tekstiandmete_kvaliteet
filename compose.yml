@@ -32,7 +32,7 @@ x-airflow-common:
     POSTGRES_USER: ${POSTGRES_USER:-praktikum}
     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-praktikum}
     POSTGRES_DB: ${POSTGRES_DB:-praktikum}
-    _PIP_ADDITIONAL_REQUIREMENTS: ${_PIP_ADDITIONAL_REQUIREMENTS:-dbt-postgres==1.10.0 beautifulsoup4==4.12.3 lxml==5.3.0}
+    _PIP_ADDITIONAL_REQUIREMENTS: ${_PIP_ADDITIONAL_REQUIREMENTS:-dbt-postgres==1.9.0 beautifulsoup4==4.12.3 lxml==5.3.0}
   volumes:
     - ./airflow/dags:/opt/airflow/dags
     - airflow-logs:/opt/airflow/logs
@@ -92,6 +92,8 @@ services:
       - -c
       - |
         mkdir -p /opt/airflow/{logs,dags}
+        mkdir -p /opt/airflow/dbt_project/logs
+        mkdir -p /opt/airflow/dbt_project/target
         /entrypoint airflow version
         /entrypoint airflow config list >/dev/null
         chown -R "${AIRFLOW_UID:-50000}:0" /opt/airflow/
