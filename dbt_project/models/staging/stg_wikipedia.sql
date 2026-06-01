@@ -1,6 +1,6 @@
 -- Wikipedia toorandmete puhastamine.
 -- Iga artikli kõige uuem versioon (revid järgi), et statistikasse ei läheks mitu versiooni.
--- Välistab artiklid, mille pealkiri on seedis (teadaolevad_dokumendid).
+-- Välistab backfill-artiklid (doc_id LIKE 'seed_%'), mis migratsiooniskriptiga lisati.
 
 with viimased as (
     select *,
@@ -11,13 +11,7 @@ with viimased as (
     from {{ source('staging', 'wikipedia_raw') }}
     where tekst is not null
       and length(trim(tekst)) > 0
-),
-
-seed_pealkirjad as (
-    select pealkiri
-    from {{ ref('teadaolevad_dokumendid') }}
-    where allikas = 'wiki'
-      and pealkiri != ''
+      and doc_id not like 'seed_%'
 )
 
 select
@@ -32,4 +26,3 @@ select
     run_id
 from viimased
 where rn = 1
-  and pealkiri not in (select pealkiri from seed_pealkirjad)
