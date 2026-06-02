@@ -11,6 +11,10 @@ Kui palju unikaalset, piisavalt pikkade tervikdokumentidena kättesaadavat eesti
 2. Kasutatavuse % allika kohta (kui suur osa läbib kvaliteedikontrolli)
 3. Peamised kvaliteedipuudused allika kohta (duplikaat / liiga lühike / vale keel)
 
+## Arhitektuur
+
+Täpsem kirjeldus: [`docs/arhitektuur.md`](docs/arhitektuur.md)
+
 ## Andmestik
 
 | Allikas | Tüüp | Muutuvus ajas | Roll |
@@ -25,95 +29,11 @@ Kui palju unikaalset, piisavalt pikkade tervikdokumentidena kättesaadavat eesti
 
 | Komponent | Tööriist |
 |---|---|
+| Sissevõtt | Python (Airflow PythonOperator, requests, BeautifulSoup) |
 | Orkestreerimine | Apache Airflow 3.1.8 |
 | Transformatsioon | dbt Core 1.10 |
 | Andmehoidla | PostgreSQL 16 |
 | Näidikulaud | Streamlit |
-| Andmeallikad | Riigikogu API, Rahvaalgatus.ee (API + scraper), Eesti Wikipedia API |
-
-
-## Andmevoog lühidalt
-
-1. **Sissevõtt** – kolm Airflow DAG-i (üks allika kohta) küsivad iga päev (`@daily`) API-st uusi dokumente ja kirjutavad need `staging.{allikas}_raw` tabelisse (`ON CONFLICT DO NOTHING`).
-2. **Transformatsioon** – `dbt run` ehitab kõik kolm staging vaadet, ühendab need `intermediate.int_documents` vaates, arvutab kvaliteedilipud ja sõnade arvu.
-3. **Testimine** – `dbt test` kontrollib andmekvaliteedi reegleid (`not_null`, `accepted_values`, unikaalsus).
-4. **Mart-kihi ehitus** – `marts.fct_documents` ühendab kõik dokumendid, `marts.mart_source_quality` arvutab päevased mõõdikud allika lõikes.
-5. **Näidikulaud** – Streamlit loeb `marts.*` tabeleid ja näitab kogumismahtu, kasutatavust ja kvaliteedipuudusi.
-
-## Andmevoog
-
-```mermaid
-flowchart LR
-    subgraph allikad[Andmeallikad]
-        rk[Riigikogu API]
-        ra[Rahvaalgatus API + scraper]
-        wp[Wikipedia API]
-    end
-
-    subgraph staging[Staging]
-        rk_raw[(riigikogu_raw)]
-        ra_raw[(rahvaalgatus_raw)]
-        wp_raw[(wikipedia_raw)]
-    end
-
-    subgraph transform[Transformatsioon - dbt]
-        int[int_documents]
-        fct[(fct_documents)]
-        quality[(mart_source_quality)]
-    end
-
-    seed[seeds/teadaolevad_dokumendid.csv] -->|"ühekordne migratsioon"| rk_raw
-    seed -->|"ühekordne migratsioon"| ra_raw
-    seed -->|"ühekordne migratsioon"| wp_raw
-    rk -->|Airflow @daily| rk_raw
-    ra -->|Airflow @daily| ra_raw
-    wp -->|Airflow @daily| wp_raw
-    rk_raw --> int
-    ra_raw --> int
-    wp_raw --> int
-    int --> fct
-    int --> quality
-    fct --> dashboard[Streamlit näidikulaud]
-    quality --> dashboard
-```
-
-## Projekti struktuur
-
-```
-.
-├── compose.yml
-├── .env.example
-├── .gitignore
-├── Dockerfile.dashboard
-├── airflow/
-│   └── dags/
-│       ├── riigikogu_pipeline.py
-│       ├── rahvaalgatus_pipeline.py
-│       ├── wikipedia_pipeline.py
-│       └── dbt_pipeline.py
-├── dbt_project/
-│   ├── dbt_project.yml
-│   ├── profiles.yml
-│   ├── seeds/
-│   │   ├── allikad.csv
-│   │   └── teadaolevad_dokumendid.csv
-│   ├── models/
-│   │   ├── staging/
-│   │   ├── intermediate/
-│   │   └── marts/
-│   └── macros/
-│       └── generate_schema_name.sql
-├── dashboard/
-│   └── app.py
-├── init/
-│   ├── 01_create_schemas.sql
-│   └── 02_historical_data.sql.gz
-├── scripts/
-│   └── migrate_seed_to_staging.py
-└── docs/
-    ├── arhitektuur.md
-    └── progress.md
-```
 
 ## Käivitamine
 
@@ -172,7 +92,56 @@ Kõik paroolid on `.env` failis. Reposse läheb ainult `.env.example` – päris
 | `DASHBOARD_PORT_HOST` | Streamlit port (vaikimisi 8501) |
 | `DB_PORT_HOST` | PostgreSQL port hostis (vaikimisi 55432) |
 
+## Andmevoog lühidalt
+
+1. **Sissevõtt** – kolm Airflow DAG-i (üks allika kohta) küsivad iga päev (`@daily`) API-st uusi dokumente ja kirjutavad need `staging.{allikas}_raw` tabelisse (`ON CONFLICT DO NOTHING`).
+2. **Transformatsioon** – `dbt run` ehitab kõik kolm staging vaadet, ühendab need `intermediate.int_documents` vaates, arvutab kvaliteedilipud ja sõnade arvu.
+3. **Testimine** – 6 andmekvaliteedi testi kontrollivad korrektsust (`not_null`, `accepted_values`, unikaalsus, vahemik).
+4. **Mart-kihi ehitus** – `marts.fct_documents` ühendab kõik dokumendid, `marts.mart_source_quality` arvutab päevased mõõdikud allika lõikes.
+5. **Näidikulaud** – Streamlit loeb `marts.*` tabeleid ja näitab kogumismahtu, kasutatavust ja kvaliteedipuudusi viimase kuu lõikes.
+
+## Andmevoog
+
+```mermaid
+flowchart LR
+    subgraph allikad[Andmeallikad]
+        rk[Riigikogu API]
+        ra[Rahvaalgatus API + scraper]
+        wp[Wikipedia API]
+    end
+
+    subgraph staging[Staging]
+        rk_raw[(riigikogu_raw)]
+        ra_raw[(rahvaalgatus_raw)]
+        wp_raw[(wikipedia_raw)]
+    end
+
+    subgraph transform[Transformatsioon - dbt]
+        int[int_documents]
+        fct[(fct_documents)]
+        quality[(mart_source_quality)]
+    end
+
+    seed[seeds/teadaolevad_dokumendid.csv] -->|"ühekordne migratsioon"| rk_raw
+    seed -->|"ühekordne migratsioon"| ra_raw
+    seed -->|"ühekordne migratsioon"| wp_raw
+    rk -->|Airflow @daily| rk_raw
+    ra -->|Airflow @daily| ra_raw
+    wp -->|Airflow @daily| wp_raw
+    rk_raw --> int
+    ra_raw --> int
+    wp_raw --> int
+    int --> fct
+    int --> quality
+    fct --> dashboard[Streamlit näidikulaud]
+    quality --> dashboard
+```
+
+Täpsem kirjeldus: [`docs/arhitektuur.md`](docs/arhitektuur.md)
+
 ## Andmekvaliteedi testid
+
+Projekt kontrollib järgmist:
 
 1. `stg_*` – `doc_id` ja `tekst` ei ole NULL
 2. `int_documents` – `is_long_enough`, `is_estonian`, `is_not_duplicate` on 0 või 1
@@ -180,6 +149,60 @@ Kõik paroolid on `.env` failis. Reposse läheb ainult `.env.example` – päris
 4. `fct_documents` – `(allikas, doc_id)` paar on unikaalne
 5. `fct_documents` – `allikas` on lubatud väärtuste hulgas
 6. `mart_source_quality` – `kasutatavuse_pct` jääb vahemikku 0–100
+
+Testide käivitamine ja tulemused: `dbt test` Airflow `dbt_pipeline` DAG-i kaudu (käivitub automaatselt pärast `dbt run`) või käsitsi:
+```bash
+docker compose exec airflow-apiserver bash -c "cd /opt/airflow/dbt_project && dbt test --profiles-dir ."
+```
+
+## Projekti struktuur
+
+```
+.
+├── compose.yml
+├── .env.example
+├── .gitignore
+├── Dockerfile.dashboard
+├── airflow/
+│   └── dags/
+│       ├── riigikogu_pipeline.py
+│       ├── rahvaalgatus_pipeline.py
+│       ├── wikipedia_pipeline.py
+│       └── dbt_pipeline.py
+├── dbt_project/
+│   ├── dbt_project.yml
+│   ├── profiles.yml
+│   ├── seeds/
+│   │   ├── allikad.csv
+│   │   └── teadaolevad_dokumendid.csv
+│   ├── models/
+│   │   ├── staging/
+│   │   ├── intermediate/
+│   │   └── marts/
+│   └── macros/
+│       └── generate_schema_name.sql
+├── dashboard/
+│   └── app.py
+├── init/
+│   ├── 01_create_schemas.sql
+│   └── 02_historical_data.sql.gz
+├── scripts/
+│   └── migrate_seed_to_staging.py
+└── docs/
+    ├── arhitektuur.md
+    └── progress.md
+```
+
+## Streamlit näidikulaud
+
+Näidikulaud käivitub automaatselt koos teiste teenustega (`docker compose up`) ja on kättesaadav aadressil **http://localhost:8501**.
+
+Andmebaasi ühendus tuleb `.env` muutujatest – eraldi seadistamist ei ole vaja. Kui DAG on vähemalt korra edukalt läbi jooksnud ja dbt mudelid on ehitatud, näitab näidikulaud:
+
+- **KPI kaardid** – viimase kuu lisandunud sõnad, kasutatavad sõnad, viimasel päeval lisandunud sõnad ja keskmine kasutatavus (kõik viimase kuu kohta)
+- **Diagramm 1** – uute sõnade lisandumine päevas allika kohta (viimane kuu); ajaloolise kuuvaate saab lahti klõpsates "Vaata kogu ajalugu" – seal on näha ka kogu ajaloo KPI-d
+- **Diagramm 2** – kasutatavuse % allika ja päeva lõikes (viimane kuu)
+- **Diagramm 3** – peamised kvaliteedipuudused allika kohta (sektordiagramm, viimane kuu)
 
 ## dbt käsud (käsitsi käivitamiseks)
 
@@ -192,20 +215,6 @@ dbt run --profiles-dir .          # käivitab kõik mudelid
 dbt test --profiles-dir .         # käivitab kvaliteeditestid
 dbt docs generate --profiles-dir .  # genereerib dokumentatsiooni
 ```
-## Streamlit näidikulaud
-
-Näidikulaud käivitub automaatselt koos teiste teenustega (`docker compose up`) ja on kättesaadav aadressil **http://localhost:8501**.
-
-Andmebaasi ühendus tuleb `.env` muutujatest – eraldi seadistamist ei ole vaja. Kui DAG on vähemalt korra edukalt läbi jooksnud ja dbt mudelid on ehitatud, näitab näidikulaud:
-
-- **KPI kaardid** – viimase kuu lisandunud sõnad, kasutatavad sõnad, viimasel päeval lisandunud sõnad ja keskmine kasutatavus (kõik viimase kuu kohta)
-- **Diagramm 1** – uute sõnade lisandumine päevas allika kohta (viimane kuu); ajaloolise kuuvaate saab lahti klõpsates "Vaata kogu ajalugu" – seal on näha ka kogu ajaloo KPI-d
-- **Diagramm 2** – kasutatavuse % allika ja päeva lõikes (viimane kuu)
-- **Diagramm 3** – peamised kvaliteedipuudused allika kohta (sektordiagramm, viimane kuu)
-
-## Arhitektuur ja täpsemad otsused
-
-Täielik arhitektuurikirjeldus: [`docs/arhitektuur.md`](docs/arhitektuur.md)
 
 ## Privaatsus
 
@@ -213,9 +222,7 @@ Projekt kasutab ainult avalikke andmeid. Isikuandmeid ei koguta. Rahvaalgatus.ee
 
 ## Kokkuvõte, puudused ja võimalikud edasiarendused
 
-<!-- Vajab ülevaatamist, täiendamist -->
-
-**Mis töötab:**
+**Kokkuvõte:**
 - Pipeline töötab end-to-end: Airflow → staging → dbt → Streamlit
 - dbt testid kontrollivad andmekvaliteeti automaatselt iga käivituse lõpus
 - Airflow käivitab töövoo automaatselt iga päev (`@daily`)
@@ -228,7 +235,7 @@ Projekt kasutab ainult avalikke andmeid. Isikuandmeid ei koguta. Rahvaalgatus.ee
 - Rahvaalgatus.ee pipeline laeb iga käivitusega kõik ~1100 algatust uuesti – API ei võimalda kuupäevapõhist filtreerimist, mistõttu inkrementaalne laadimine pole otseselt teostatav
 - Rahvaalgatus.ee on võimalik aktiveerida tõlge teise keelde. Kui algatus on tehtud muus kui eesti keeles ning eestikeelne automaattõlge on aktiveeritud, siis seda tõlget scraper ei tuvasta ning andmevoogu ei lisa
 
-**Võimalikud edasiarendused:**
+**Mis edasi:**
 - Lisada rohkem algallikaid
 - Kasutada eesti keele kontrollimiseks mitte täpitähti ning tüüpilisi sõnu, vaid Pythoni teeke (nt langdetect)
 - Duplikaatide rangem kontroll: mitte ainult täistekstide duplikaadid, vaid ka duplikaatide tuvastamine lausete ja fraaside tasandil tekstimassiivi sees
