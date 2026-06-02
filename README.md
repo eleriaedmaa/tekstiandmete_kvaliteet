@@ -30,10 +30,10 @@ Täpsem kirjeldus: [`docs/arhitektuur.md`](docs/arhitektuur.md)
 | Komponent | Tööriist |
 |---|---|
 | Sissevõtt | Python (Airflow PythonOperator, requests, BeautifulSoup) |
-| Orkestreerimine | Apache Airflow 3.1.8 |
 | Transformatsioon | dbt Core 1.10 |
 | Andmehoidla | PostgreSQL 16 |
 | Näidikulaud | Streamlit |
+| Orkestreerimine | Apache Airflow 3.1.8 |
 
 ## Käivitamine
 
@@ -136,8 +136,6 @@ flowchart LR
     fct --> dashboard[Streamlit näidikulaud]
     quality --> dashboard
 ```
-
-Täpsem kirjeldus: [`docs/arhitektuur.md`](docs/arhitektuur.md)
 
 ## Andmekvaliteedi testid
 
