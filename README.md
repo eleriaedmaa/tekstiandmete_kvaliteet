@@ -13,6 +13,41 @@ Kui palju unikaalset, piisavalt pikkade tervikdokumentidena kättesaadavat eesti
 
 ## Arhitektuur
 
+```mermaid
+flowchart LR
+    subgraph allikad[Andmeallikad]
+        rk[Riigikogu API]
+        ra[Rahvaalgatus API + scraper]
+        wp[Wikipedia API]
+    end
+
+    subgraph staging[Staging]
+        rk_raw[(riigikogu_raw)]
+        ra_raw[(rahvaalgatus_raw)]
+        wp_raw[(wikipedia_raw)]
+    end
+
+    subgraph transform[Transformatsioon - dbt]
+        int[int_documents]
+        fct[(fct_documents)]
+        quality[(mart_source_quality)]
+    end
+
+    seed[seeds/teadaolevad_dokumendid.csv] -->|"ühekordne migratsioon"| rk_raw
+    seed -->|"ühekordne migratsioon"| ra_raw
+    seed -->|"ühekordne migratsioon"| wp_raw
+    rk -->|Airflow @daily| rk_raw
+    ra -->|Airflow @daily| ra_raw
+    wp -->|Airflow @daily| wp_raw
+    rk_raw --> int
+    ra_raw --> int
+    wp_raw --> int
+    int --> fct
+    int --> quality
+    fct --> dashboard[Streamlit näidikulaud]
+    quality --> dashboard
+```
+
 Täpsem kirjeldus: [`docs/arhitektuur.md`](docs/arhitektuur.md)
 
 ## Andmestik
@@ -99,43 +134,6 @@ Kõik paroolid on `.env` failis. Reposse läheb ainult `.env.example` – päris
 3. **Testimine** – 6 andmekvaliteedi testi kontrollivad korrektsust (`not_null`, `accepted_values`, unikaalsus, vahemik).
 4. **Mart-kihi ehitus** – `marts.fct_documents` ühendab kõik dokumendid, `marts.mart_source_quality` arvutab päevased mõõdikud allika lõikes.
 5. **Näidikulaud** – Streamlit loeb `marts.*` tabeleid ja näitab kogumismahtu, kasutatavust ja kvaliteedipuudusi viimase kuu lõikes.
-
-## Andmevoog
-
-```mermaid
-flowchart LR
-    subgraph allikad[Andmeallikad]
-        rk[Riigikogu API]
-        ra[Rahvaalgatus API + scraper]
-        wp[Wikipedia API]
-    end
-
-    subgraph staging[Staging]
-        rk_raw[(riigikogu_raw)]
-        ra_raw[(rahvaalgatus_raw)]
-        wp_raw[(wikipedia_raw)]
-    end
-
-    subgraph transform[Transformatsioon - dbt]
-        int[int_documents]
-        fct[(fct_documents)]
-        quality[(mart_source_quality)]
-    end
-
-    seed[seeds/teadaolevad_dokumendid.csv] -->|"ühekordne migratsioon"| rk_raw
-    seed -->|"ühekordne migratsioon"| ra_raw
-    seed -->|"ühekordne migratsioon"| wp_raw
-    rk -->|Airflow @daily| rk_raw
-    ra -->|Airflow @daily| ra_raw
-    wp -->|Airflow @daily| wp_raw
-    rk_raw --> int
-    ra_raw --> int
-    wp_raw --> int
-    int --> fct
-    int --> quality
-    fct --> dashboard[Streamlit näidikulaud]
-    quality --> dashboard
-```
 
 ## Andmekvaliteedi testid
 
