@@ -22,9 +22,7 @@ flowchart LR
     end
 
     subgraph staging[Staging]
-        rk_raw[(riigikogu_raw)]
-        ra_raw[(rahvaalgatus_raw)]
-        wp_raw[(wikipedia_raw)]
+        raw[(riigikogu_raw\nrahvaalgatus_raw\nwikipedia_raw)]
     end
 
     subgraph transform[Transformatsioon - dbt]
@@ -33,15 +31,9 @@ flowchart LR
         quality[(mart_source_quality)]
     end
 
-    seed[seeds/teadaolevad_dokumendid.csv] -->|"ühekordne migratsioon"| rk_raw
-    seed -->|"ühekordne migratsioon"| ra_raw
-    seed -->|"ühekordne migratsioon"| wp_raw
-    rk -->|Airflow @daily| rk_raw
-    ra -->|Airflow @daily| ra_raw
-    wp -->|Airflow @daily| wp_raw
-    rk_raw --> int
-    ra_raw --> int
-    wp_raw --> int
+    seed[seeds/teadaolevad_dokumendid.csv] -->|"ühekordne migratsioon"| raw
+    allikad -->|Airflow @daily| raw
+    raw --> int
     int --> fct
     int --> quality
     fct --> dashboard[Streamlit näidikulaud]
