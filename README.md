@@ -127,18 +127,23 @@ Kõik paroolid on `.env` failis. Reposse läheb ainult `.env.example` – päris
 4. **Mart-kihi ehitus** – `marts.fct_documents` ühendab kõik dokumendid, `marts.mart_source_quality` arvutab päevased mõõdikud allika lõikes.
 5. **Näidikulaud** – Streamlit loeb `marts.*` tabeleid ja näitab kogumismahtu, kasutatavust ja kvaliteedipuudusi viimase kuu lõikes.
 
-## Andmekvaliteedi testid
+## Andmekvaliteet
 
-Projekt kontrollib järgmist:
+**Kvaliteedilipud** — äriloogika `int_documents` transformatsioonis, mis otsustab kas dokument on kasutatav:
+
+- `is_long_enough` – tekst sisaldab vähemalt 50 sõna
+- `is_estonian` – tekst sisaldab täpitähti või sagedasi eestikeelseid sõnu (ja|on|ei|see|kuid|või)
+- `is_not_duplicate` – tekstihashi järgi pole tegemist duplikaadiga
+
+**dbt testid** — andmestruktuuri kontroll, käivituvad automaatselt pärast `dbt run`:
 
 1. `stg_*` – `doc_id` ja `tekst` ei ole NULL
-2. `int_documents` – `is_long_enough`, `is_estonian`, `is_not_duplicate` on 0 või 1
-3. `int_documents` – `word_count` ei ole NULL ja ≥ 0
-4. `fct_documents` – `(allikas, doc_id)` paar on unikaalne
-5. `fct_documents` – `allikas` on lubatud väärtuste hulgas
-6. `mart_source_quality` – `kasutatavuse_pct` jääb vahemikku 0–100
+2. `int_documents` – `word_count` ei ole NULL ja ≥ 0
+3. `fct_documents` – `(allikas, doc_id)` paar on unikaalne
+4. `fct_documents` – `allikas` on lubatud väärtuste hulgas
+5. `mart_source_quality` – `kasutatavuse_pct` jääb vahemikku 0–100
 
-Testide käivitamine ja tulemused: `dbt test` Airflow `dbt_pipeline` DAG-i kaudu (käivitub automaatselt pärast `dbt run`) või käsitsi:
+Testide käivitamine: `dbt test` Airflow `dbt_pipeline` DAG-i kaudu või käsitsi:
 ```bash
 docker compose exec airflow-apiserver bash -c "cd /opt/airflow/dbt_project && dbt test --profiles-dir ."
 ```
