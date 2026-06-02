@@ -42,20 +42,31 @@ Kui palju unikaalset, piisavalt pikkade tervikdokumentidena kättesaadavat eesti
 
 ## Andmevoog
 
-<!-- Vajab parandamist -->
-```
-Riigikogu API, Vikipeedia API, Rahvaalgatus.ee APi + scraper
-    ↓ (Airflow PythonOperator, @daily)
-riigikogu_raw
-rahvaalgatus_raw
-wikipedia_raw           ← toorandmed
-    ↓ (dbt intermediate view)
-int_documents           ← puhastatud, kvaliteedikontroll
-    ↓ (dbt marts tables)
-fct_documents       ← ühendab allikad
-mart_source_quality  ← arvutab mõõdikud
-    ↓
-Streamlit dashboard
+```mermaid
+flowchart LR
+    subgraph allikad[Andmeallikad]
+        rk[Riigikogu API]
+        ra[Rahvaalgatus API + scraper]
+        wp[Wikipedia API]
+    end
+
+    subgraph staging[Staging]
+        raw[(riigikogu_raw\nrahvaalgatus_raw\nwikipedia_raw)]
+    end
+
+    subgraph transform[Transformatsioon - dbt]
+        int[int_documents]
+        fct[(fct_documents)]
+        quality[(mart_source_quality)]
+    end
+
+    seed[seeds/teadaolevad_dokumendid.csv] -->|"ühekordne migratsioon"| raw
+    allikad -->|Airflow @daily| raw
+    raw --> int
+    int --> fct
+    int --> quality
+    fct --> dashboard[Streamlit näidikulaud]
+    quality --> dashboard
 ```
 
 ## Projekti struktuur
@@ -111,10 +122,21 @@ cp .env.example .env
 docker compose up -d --build
 
 # 4. Oota ~2 minutit, kuni andmebaas ja Airflow on käivitunud
-docker compose ps   # kõik teenused peaksid olema "healthy"
+docker compose ps   # kõik teenused peaksid olema "running"
 
 # 5. Laadi ajaloolised andmed (ühekordne samm — ~129 MB, ~2 min)
-# Laadi dump alla: https://eestikeeleinstituut-my.sharepoint.com/:u:/g/personal/eleri_aedmaa_eki_ee/IQA8dQ7wr9j4TLwISBZ5G7AXATGNusTKcBuXocclv3oLPmQ?e=qINfnG
+#
+# Miks dump on vajalik:
+# Riigikogu ja Wikipedia pipeline'id on inkrementaalsed — toovad ainult viimase 7 päeva andmed.
+# Rahvaalgatus laeb küll kogu ajaloo (~1100 algatust), kuid Riigikogu ja Wikipedia ilma dumpita
+# ei ole nendega ajalooliselt võrreldavad. Dump tagab, et kõigi kolme allika andmed ulatuvad
+# sama kaugele.
+#
+# Dump uuendatakse kord kuus — kontrolli kuupäeva enne allalaadimist:
+# https://eestikeeleinstituut-my.sharepoint.com/:u:/g/personal/eleri_aedmaa_eki_ee/IQA8dQ7wr9j4TLwISBZ5G7AXATGNusTKcBuXocclv3oLPmQ?e=qINfnG
+#
+# Ilma dumpita töötab projekt, kuid näidikulaud näitab andmeid ainult viimase 7 päeva kohta.
+#
 # Kopeeri allalaaditud fail projekti init/ kausta nimega 02_historical_data.sql.gz, seejärel:
 docker compose cp init/02_historical_data.sql.gz analytics-db:/tmp/02_historical_data.sql.gz
 docker compose exec analytics-db bash -c "gunzip -c /tmp/02_historical_data.sql.gz | psql -U EKI -d eki_postgres"
@@ -162,35 +184,18 @@ dbt run --profiles-dir .          # käivitab kõik mudelid
 dbt test --profiles-dir .         # käivitab kvaliteeditestid
 dbt docs generate --profiles-dir .  # genereerib dokumentatsiooni
 ```
-## Streamlit seadistus
+## Streamlit näidikulaud
 
-<!-- Vajab parandamist, uuendamist -->
+Näidikulaud käivitub automaatselt koos teiste teenustega (`docker compose up`) ja on kättesaadav aadressil **http://localhost:8501**.
 
-Kui DAG on vähemalt korra edukalt läbi jooksnud:
+Andmebaasi ühendus tuleb `.env` muutujatest — eraldi seadistamist ei ole vaja. Kui DAG on vähemalt korra edukalt läbi jooksnud ja dbt mudelid on ehitatud, näitab näidikulaud:
 
-### 1. Loo andmebaasi ühendus
-<!-- Vajab Streamlit põhist kirjeldust -->
-### 2. Registreeri andmestikud (datasetid)
-<!-- Vajab Streamlit põhist kirjeldust -->
-### 3. Loo diagrammid (charts)
-
-**Diagramm 1** - uute sõnade lisandumine ajas
-- Tüüp: Tulpdiagramm
-- x-telg: Kuupäev
-- Meetrika: Kasutatavad sõnad
-
-**Diagramm 2** - kasutatavuse % allika kohta
-- Tüüp: Tulpdiagramm
-- x-telg: Kuupäev
-- Meetrika: Kasutatavus %
-
-**Diagramm 2** - peamised kvaliteedipuudused allika kohta
-- Tüüp: Sektordiagramm
-- Legend: Puudus
-- Meetrika: Duplikaat, Liiga lühike, Vale keel
-
-### 4. Loo näidikulaud (dashboard)
-<!-- Vajab Streamlit põhist kirjeldust -->
+- **KPI kaardid** — kogutud sõnade arv, sõnu lisandunud viimase päevaga, kasutatavaid sõnu kokku, keskmine kasutatavus
+- **Diagramm 1** — uute sõnade lisandumine päevas allika kohta (viimased päevad); ajaloolise kuuvaate saab lahti klõpsates "Vaata kogu ajalugu"
+- **Diagramm 2** — kasutatavuse % allika ja päeva lõikes
+- **Diagramm 3** — peamised kvaliteedipuudused allika kohta (sektordiagramm)
+- **Päevased näitajad** — detailtabel kõigi mõõdikutega
+- **Töövoo käivitused** — viimased 20 pipeline käivitust koos staatuse ja lisandunud dokumentide arvuga
 
 ## Arhitektuur ja täpsemad otsused
 

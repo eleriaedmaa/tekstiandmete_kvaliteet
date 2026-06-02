@@ -22,6 +22,7 @@ USER_AGENT = "tekstiandmete-kvaliteet-praktikum/1.0 (ELTL; kontakt: praktikum@ek
 HTTP_TIMEOUT = 30
 SCRAPE_DELAY_SEC = 1.0                     # viisakuspaus iga päringu järel (väldib 429 vigu)
 SOURCE_NAME = "wikipedia"
+LOOKBACK_PAEVI = 7                         # mitu päeva tagasi vaadata (ON CONFLICT tagab idempotentsuse)
 
 def _registreeri_kaivitus(hook: PostgresHook, run_id: str) -> None:
     hook.run(
@@ -46,7 +47,7 @@ def _markeri_loppu(hook: PostgresHook, run_id: str, status: str, docs_added: int
 
 def _otsi_uued_artiklid(session: requests.Session, execution_date: datetime) -> list[dict]:
     """Tagastab execution_date päeva muudetud artiklite (pageid, revid, title) nimekirja (kõik lehed)."""
-    alates = (execution_date - timedelta(days=1)).isoformat()
+    alates = (execution_date - timedelta(days=LOOKBACK_PAEVI)).isoformat()
     kuni = execution_date.isoformat()
     tulemused: list[dict] = []
     params: dict = {
