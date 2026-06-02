@@ -51,7 +51,7 @@ def get_connection():
         host=os.environ.get("DB_HOST", "analytics-db"),
         port=os.environ.get("DB_PORT", "5432"),
         user=os.environ.get("DB_USER", "praktikum"),
-        password=os.environ.get("DB_PASSWORD", "praktikum"),
+        password=os.environ.get("DB_PASSWORD"),
         dbname=os.environ.get("DB_NAME", "praktikum"),
     )
 
