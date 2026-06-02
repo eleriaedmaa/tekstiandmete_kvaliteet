@@ -190,12 +190,10 @@ Näidikulaud käivitub automaatselt koos teiste teenustega (`docker compose up`)
 
 Andmebaasi ühendus tuleb `.env` muutujatest — eraldi seadistamist ei ole vaja. Kui DAG on vähemalt korra edukalt läbi jooksnud ja dbt mudelid on ehitatud, näitab näidikulaud:
 
-- **KPI kaardid** — kogutud sõnade arv, sõnu lisandunud viimase päevaga, kasutatavaid sõnu kokku, keskmine kasutatavus
-- **Diagramm 1** — uute sõnade lisandumine päevas allika kohta (viimased päevad); ajaloolise kuuvaate saab lahti klõpsates "Vaata kogu ajalugu"
-- **Diagramm 2** — kasutatavuse % allika ja päeva lõikes
-- **Diagramm 3** — peamised kvaliteedipuudused allika kohta (sektordiagramm)
-- **Päevased näitajad** — detailtabel kõigi mõõdikutega
-- **Töövoo käivitused** — viimased 20 pipeline käivitust koos staatuse ja lisandunud dokumentide arvuga
+- **KPI kaardid** — viimase kuu lisandunud sõnad, kasutatavad sõnad, viimasel päeval lisandunud sõnad ja keskmine kasutatavus (kõik viimase kuu kohta)
+- **Diagramm 1** — uute sõnade lisandumine päevas allika kohta (viimane kuu); ajaloolise kuuvaate saab lahti klõpsates "Vaata kogu ajalugu" — seal on näha ka kogu ajaloo KPI-d
+- **Diagramm 2** — kasutatavuse % allika ja päeva lõikes (viimane kuu)
+- **Diagramm 3** — peamised kvaliteedipuudused allika kohta (sektordiagramm, viimane kuu)
 
 ## Arhitektuur ja täpsemad otsused
 
@@ -212,13 +210,14 @@ Projekt kasutab ainult avalikke andmeid. Isikuandmeid ei koguta. Rahvaalgatus.ee
 **Mis töötab:**
 - Pipeline töötab end-to-end: Airflow → staging → dbt → Streamlit
 - dbt testid kontrollivad andmekvaliteeti automaatselt iga käivituse lõpus
-- Airflow käivitab töövoo automaatselt iga päev (`@dayly`)
+- Airflow käivitab töövoo automaatselt iga päev (`@daily`)
 - Streamlit loeb `mart_*` tabelit ning kuvab sõnade lisandumist ajas, kasutatavuse % ja kvaliteedipuudusi
 
 **Puudused:**
 - Täpitähed ning tüüpilised eestikeelsed sõnad (ja|on|ei|see|kuid|või) ei ole ilmselt piisavad eesti keele kontrollimiseks
-- Riigikogu andmeallikas ei uuene igapäevaselt
+- Riigikogu andmeallikas uueneb igapäevaselt, kuid istungipäevadel välisel ajal ei pruugi uusi andmeid lisanduda
 - Rahvaalgatus.ee andmeallikas uueneb aeglaselt, st igapäevaselt ei pruugi tulla uusi algatusi/andmeid
+- Rahvaalgatus.ee pipeline laeb iga käivitusega kõik ~1100 algatust uuesti — API ei võimalda kuupäevapõhist filtreerimist, mistõttu inkrementaalne laadimine pole otseselt teostatav
 - Rahvaalgatus.ee on võimalik aktiveerida tõlge teise keelde. Kui algatus on tehtud muus kui eesti keeles ning eestikeelne automaattõlge on aktiveeritud, siis seda tõlget scraper ei tuvasta ning andmevoogu ei lisa
 
 **Võimalikud edasiarendused:**
@@ -226,6 +225,8 @@ Projekt kasutab ainult avalikke andmeid. Isikuandmeid ei koguta. Rahvaalgatus.ee
 - Kasutada eesti keele kontrollimiseks mitte täpitähti ning tüüpilisi sõnu, vaid Pythoni teeke (nt langdetect)
 - Duplikaatide rangem kontroll: mitte ainult täistekstide duplikaadid, vaid ka duplikaatide tuvastamine lausete ja fraaside tasandil tekstimassiivi sees
 - Kontrollmehhanism, mis tuvastab ning võtab sisse eestikeelse teksti ka siis, kui see on automaattõlgitud (rahvaalgatus.ee probleem). Automaattõlke kvaliteedikontroll (eraldi paralleelne andmetöövoog)
+- Rahvaalgatus.ee inkrementaalne laadimine — praegu laetakse kõik algatused iga kord uuesti; lahendus eeldab kas API muutust (loomiskuupäeva lisamine) või DB-põhist duplikaadikontrolli
+- Ajaloolise dumpi automaatne uuendamine — praegu uuendatakse käsitsi kord kuus; võiks olla ajastatud skript
 
 ## Meeskond
 
