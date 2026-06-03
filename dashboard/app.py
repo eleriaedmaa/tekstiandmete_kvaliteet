@@ -26,15 +26,15 @@ ALLIKA_NIMED = {
     "wikipedia":    "Eesti Wikipedia",
 }
 ALLIKA_VARVID = {
-    "riigikogu":    "#1f77b4",
-    "rahvaalgatus": "#2ca02c",
-    "wikipedia":    "#ff7f0e",
+    "riigikogu":    "#D33857",
+    "rahvaalgatus": "#F4E448",
+    "wikipedia":    "#3383E4",
 }
 PUUDUSE_NIMED = {
     "liiga_lyhike":   "Liiga lühike",
     "vale_keel":      "Vale keel",
     "duplikaat":      "Duplikaat",
-    "puudus_puudub":  "Puudus puudub",
+    "puudus_puudub":  "Puudusi pole",
 }
 GRAAFIKU_ALGUS = pd.Timestamp.now().normalize() - pd.DateOffset(months=1)
 
@@ -231,7 +231,7 @@ if not katvus.empty:
         st.altair_chart(katvus_diagramm, use_container_width=True)
 
 # --- Mõõdik 2: kasutatavuse % ---
-st.subheader("Mõõdik 2 — kasutatavuse % allika kohta")
+st.subheader("Kasutatavuse % allika kohta")
 
 if not katvus.empty:
     moodik2 = katvus[katvus["avaldatud_kuupaev"] >= GRAAFIKU_ALGUS].copy()
@@ -265,7 +265,7 @@ if not katvus.empty:
     st.altair_chart(kasutatavus, use_container_width=True)
 
 # --- Mõõdik 3: peamised kvaliteedipuudused ---
-st.subheader("Mõõdik 3 — peamised kvaliteedipuudused allika kohta")
+st.subheader("Peamised kvaliteedipuudused allika kohta")
 
 if not docs.empty:
     docs["laetud_kuupaev"] = pd.to_datetime(docs["laetud_kuupaev"]).dt.normalize()
@@ -284,7 +284,14 @@ if not docs.empty:
         .mark_arc()
         .encode(
             theta=alt.Theta("arv:Q"),
-            color=alt.Color("puuduse_nimi:N", title="Puudus"),
+            color=alt.Color(
+                "puuduse_nimi:N",
+                title="Puudus",
+                scale=alt.Scale(
+                domain=["Liiga lühike", "Vale keel", "Duplikaat"],
+                range=["#4ED09E", "#DE6464", "#9467BD"]
+                )
+            ),
             tooltip=[
                 alt.Tooltip("puuduse_nimi:N", title="Puudus"),
                 alt.Tooltip("allikas_nimi:N", title="Allikas"),
